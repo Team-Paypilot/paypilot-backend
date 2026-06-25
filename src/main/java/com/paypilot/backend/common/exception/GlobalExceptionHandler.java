@@ -1,11 +1,11 @@
 package com.paypilot.backend.common.exception;
 
 import com.paypilot.backend.common.constant.MessageConstants;
-import com.paypilot.backend.auth.exception.AuthAccountAlreadyExistsException;
-import com.paypilot.backend.auth.exception.InvalidAuthAccountException;
-import com.paypilot.backend.auth.exception.InvalidCredentialsException;
-import com.paypilot.backend.user.exception.InvalidUserException;
-import com.paypilot.backend.user.exception.UserNotFoundException;
+import com.paypilot.backend.auth.domain.exception.AuthAccountAlreadyExistsException;
+import com.paypilot.backend.auth.domain.exception.InvalidAuthAccountException;
+import com.paypilot.backend.auth.domain.exception.InvalidCredentialsException;
+import com.paypilot.backend.user.domain.exception.InvalidUserException;
+import com.paypilot.backend.user.domain.exception.UserNotFoundException;
 import com.paypilot.backend.common.response.ErrorResponse;
 import com.paypilot.backend.common.response.Response;
 import java.time.Instant;

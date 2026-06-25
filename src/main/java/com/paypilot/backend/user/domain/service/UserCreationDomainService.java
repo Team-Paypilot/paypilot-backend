@@ -1,7 +1,7 @@
 package com.paypilot.backend.user.domain.service;
 
-import com.paypilot.backend.user.domain.User;
-import com.paypilot.backend.user.port.UserWritePort;
+import com.paypilot.backend.user.domain.model.User;
+import com.paypilot.backend.user.application.port.UserWritePort;
 import org.springframework.stereotype.Service;
 
 @Service
