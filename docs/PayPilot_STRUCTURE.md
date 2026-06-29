@@ -33,6 +33,7 @@ com.paypilot.backend
     │   ├── service
     │   └── exception
     ├── application
+    │   ├── config
     │   ├── command
     │   ├── query
     │   ├── mapper
@@ -79,6 +80,7 @@ Use cases and application-facing contracts.
 - `application/query`: read-side use cases and query result records.
 - `application/port`: interfaces needed by use cases, such as persistence, token, password, and event publishing contracts.
 - `application/mapper`: mapping needed by the application layer.
+- `application/config`: Spring bean registration for application/domain services when a plain class needs to be wired.
 
 Application code may use domain objects and ports. It should not import controllers, HTTP request DTOs, JPA entities, Mongo documents, Kafka events, or security implementation classes.
 
