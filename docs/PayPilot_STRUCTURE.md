@@ -1,10 +1,10 @@
 # PayPilot Backend Structure
 
-PayPilot now uses a simple modular Spring Boot structure. Each business module owns its controller, service, domain model, persistence, mapping, and technical adapters. Shared framework setup lives under `common`.
+PayPilot uses a single-module Spring Boot structure with clear feature packages. Each feature keeps its own business logic and technical code together, while `common` contains only cross-cutting application support.
 
-This is intentionally simpler than the earlier `application/domain/infrastructure/presentation` layout. That full hexagonal naming is useful for large systems, but it was making this project harder to navigate than necessary.
+The structure avoids abstract directional package names. Folder names should be easy to understand from the code alone.
 
-## Current Package Tree
+## Package Tree
 
 ```text
 com.paypilot.backend
@@ -15,187 +15,155 @@ com.paypilot.backend
 │   ├── exception
 │   └── response
 ├── auth
-│   ├── controller
-│   ├── dto
 │   ├── domain
-│   ├── exception
-│   ├── mapper
-│   ├── persistence
-│   ├── port
-│   ├── security
-│   └── service
+│   │   ├── model
+│   │   └── exception
+│   ├── application
+│   │   ├── command
+│   │   └── port
+│   └── infrastructure
+│       ├── controller
+│       ├── dto
+│       ├── persistence
+│       │   └── jpa
+│       └── security
 └── user
-    ├── controller
-    ├── dto
     ├── domain
-    │   └── service
-    ├── exception
-    ├── mapper
-    ├── messaging
-    ├── persistence
-    ├── port
-    ├── readmodel
-    └── service
+    │   ├── model
+    │   ├── service
+    │   └── exception
+    ├── application
+    │   ├── config
+    │   ├── command
+    │   ├── query
+    │   ├── mapper
+    │   └── port
+    └── infrastructure
+        ├── controller
+        ├── dto
+        ├── persistence
+        │   ├── jpa
+        │   ├── mongo
+        │   └── mapper
+        └── messaging
+            └── kafka
 ```
 
-## `common`
+## Folder Usage
 
-Shared cross-module code goes here.
+### `common`
 
-Belongs here:
+Shared framework and API support used by multiple features.
 
-- `common/config`: Spring Security, Swagger/OpenAPI, global framework configuration.
-- `common/constant`: constants reused across modules.
+- `common/config`: application-wide Spring configuration such as security and OpenAPI.
+- `common/constant`: constants shared across modules.
 - `common/exception`: global exception handling.
 - `common/response`: common API response wrappers.
 
-Does not belong here:
+Do not put feature-specific business logic, repositories, DTOs, or Kafka code here.
 
-- Business logic.
-- Entity-specific repositories.
-- Kafka consumers/producers for a specific module.
-- Module-specific DTOs.
+### `domain`
 
-Why: `SecurityConfig`, `OpenApiConfig`, and response wrappers are not owned by `auth` or `user`; they affect the whole application.
+Business model and business rules for a feature.
 
-## `auth`
+- `domain/model`: core business objects such as `User` and `AuthAccount`.
+- `domain/service`: domain-specific business services when logic does not fit naturally inside one model.
+- `domain/exception`: feature-specific business exceptions.
 
-Owns registration, login, password hashing, JWT issuing, and auth account persistence.
+Domain code should stay clean. It should not depend on Spring MVC, JPA, MongoDB, Kafka, controllers, or DTOs.
 
-Belongs here:
+### `application`
 
-- `controller`: REST endpoints such as `/api/v1/auth/register` and `/api/v1/auth/login`.
-- `dto`: request and response records such as `RegisterRequest`, `LoginRequest`, and `AuthTokenResponse`.
-- `domain`: auth business model such as `AuthAccount`.
-- `exception`: auth-specific exceptions.
-- `service`: use-case services such as `RegisterService` and `LoginService`.
-- `port`: small interfaces used by services to avoid depending directly on implementation details.
-- `persistence`: JPA entity, Spring Data repository, and persistence adapter.
-- `security`: BCrypt and JWT adapter implementations.
-- `mapper`: MapStruct persistence mapping.
+Use cases and application-facing contracts.
 
-Does not belong here:
+- `application/command`: write-side use cases and command/result records, for example create user or register account.
+- `application/query`: read-side use cases and query result records.
+- `application/port`: interfaces needed by use cases, such as persistence, token, password, and event publishing contracts.
+- `application/mapper`: mapping needed by the application layer.
+- `application/config`: Spring bean registration for application/domain services when a plain class needs to be wired.
 
-- User profile creation logic.
-- User MongoDB read-model projection.
-- Kafka user events.
+Application code may use domain objects and ports. It should not import controllers, HTTP request DTOs, JPA entities, Mongo documents, Kafka events, or security implementation classes.
 
-Why: auth is about identity and token creation. User profile/read-model work belongs to the `user` module.
+### `infrastructure`
 
-## `user`
+Technical implementation code for a feature.
 
-Owns user creation, user querying, PostgreSQL writes, MongoDB read model, and Kafka user-created projection.
+- `infrastructure/controller`: REST controllers. These receive HTTP requests and call application use cases.
+- `infrastructure/dto`: API request and response records used by controllers and Swagger/OpenAPI.
+- `infrastructure/persistence/jpa`: PostgreSQL write-model entities, repositories, and implementations.
+- `infrastructure/persistence/mongo`: MongoDB read-model documents, repositories, and query implementations.
+- `infrastructure/persistence/mapper`: mapping between domain models and persistence models.
+- `infrastructure/messaging/kafka`: Kafka events, producers, consumers, and Kafka configuration.
+- `infrastructure/security`: BCrypt and JWT implementation classes for authentication.
 
-Belongs here:
+Infrastructure code is allowed to depend on Spring, JPA, MongoDB, Kafka, and security libraries. It implements or uses application ports to connect technical details to business use cases.
 
-- `controller`: REST endpoints such as `/api/v1/users`.
-- `dto`: API request/response records such as `CreateUserRequest`, `CreateUserResponse`, and `UserResponse`.
-- `domain`: user business model such as `User`.
-- `domain/service`: small domain-scoped services when a business rule needs to stay close to the model.
-- `exception`: user-specific exceptions.
-- `service`: use-case services such as `CreateUserService`, `GetUserByIdService`, and `GetAllUsersService`.
-- `port`: small interfaces for write, read, and event publishing.
-- `persistence`: PostgreSQL/JPA write model.
-- `readmodel`: MongoDB read model.
-- `messaging`: Kafka event, producer, consumer, and Kafka config.
-- `mapper`: MapStruct mappers.
+## Feature Ownership
 
-Does not belong here:
+### `auth`
 
-- Password hashing.
-- JWT issuing.
-- Global security configuration.
+Owns registration, login, password hashing, JWT creation, and auth account persistence.
 
-Why: this module owns user state and user projections. It should not own authentication mechanics.
+Examples:
 
-## Why The Application Layer Was Removed
+- `auth/domain/model/AuthAccount.java`
+- `auth/application/command/RegisterService.java`
+- `auth/application/port/JwtTokenPort.java`
+- `auth/infrastructure/controller/AuthController.java`
+- `auth/infrastructure/security/JwtTokenAdapter.java`
 
-The old structure had:
+Do not put user profile projection or user-created Kafka handling in `auth`.
 
-- `application/service`
-- `domain/service`
-- `infrastructure`
-- `presentation`
-- `bootstrap`
+### `user`
 
-That structure is valid in a strict hexagonal architecture, but here it became too much ceremony. Some classes only passed calls to another class, and `ApplicationServiceBootstrap` existed mainly because services were not Spring beans.
+Owns user creation, user queries, PostgreSQL user writes, MongoDB user read model, and Kafka user-created projection.
 
-The simplified structure keeps the important separation:
+Examples:
 
-- Controllers stay thin.
-- Services own use cases.
-- Domain models own business invariants.
-- Persistence/messaging/security are technical adapters.
-- Common config stays common.
+- `user/domain/model/User.java`
+- `user/application/command/CreateUserService.java`
+- `user/application/query/GetUserByIdService.java`
+- `user/application/port/UserReadPort.java`
+- `user/infrastructure/controller/UserController.java`
+- `user/infrastructure/messaging/kafka/UserKafkaProducer.java`
 
-## What Was Removed
-
-Removed because it added noise without enough value:
-
-- `backend/bootstrap`
-- `auth/application`
-- `auth/domain/service`
-- `auth/infrastructure`
-- `auth/presentation`
-- `user/application`
-- `user/domain/service`
-- `user/infrastructure`
-- `user/presentation`
-- Empty placeholder modules: `expense`, `group`, `settlement`
-- Query wrapper records: `GetAllUsersQuery`, `GetUserByIdQuery`
-
-## What Is Still Required
-
-Keep these because they have clear jobs:
-
-- `controller`: receives HTTP requests.
-- `service`: coordinates business use cases and transactions.
-- `domain`: keeps the business model clean.
-- `port`: keeps services independent from concrete persistence/messaging/security implementations.
-- `persistence`: PostgreSQL/JPA implementation.
-- `readmodel`: MongoDB query model.
-- `messaging`: Kafka integration.
-- `security`: auth-specific BCrypt/JWT implementation.
-- `common/config`: app-wide Spring configuration.
-
-## Running With Kafka
-
-Kafka is disabled by default so the API can start even when the local broker is not running.
-
-Run without Kafka:
-
-```bash
-./mvnw spring-boot:run
-```
-
-Run with Kafka enabled:
-
-```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=kafka
-```
-
-The Kafka profile uses:
-
-```properties
-spring.kafka.bootstrap-servers=localhost:9092
-spring.kafka.consumer.properties.spring.json.trusted.packages=com.paypilot.backend.user.messaging
-spring.kafka.consumer.properties.spring.json.value.default.type=com.paypilot.backend.user.messaging.UserCreatedEvent
-```
-
-Use `KAFKA_BOOTSTRAP_SERVERS` only when the app is not running directly on the host machine.
+Do not put password hashing, JWT issuing, or auth-account persistence in `user`.
 
 ## Dependency Direction
 
 Preferred direction:
 
-- `controller` -> `service`
-- `service` -> `domain` and `port`
-- `persistence/readmodel/messaging/security` -> `port` and `domain`
-- `common` -> shared framework support only
+```text
+controller/dto -> application -> domain
+infrastructure persistence/messaging/security -> application port -> domain
+common -> shared support only
+```
 
 Avoid:
 
-- Controller directly calling repositories.
-- Domain depending on Spring, JPA, MongoDB, Kafka, or HTTP.
-- Putting module-specific code into `common`.
-- Creating placeholder modules before they have real code.
+- Controllers directly calling repositories.
+- Application services importing controller DTOs.
+- Domain classes importing Spring, JPA, MongoDB, Kafka, or HTTP classes.
+- Feature-specific code in `common`.
+- Creating empty feature packages before they contain real code.
+
+## Kafka Package Names
+
+Kafka event classes live in:
+
+```text
+com.paypilot.backend.user.infrastructure.messaging.kafka
+```
+
+Kafka JSON properties must match that package:
+
+```properties
+spring.kafka.consumer.properties.spring.json.trusted.packages=com.paypilot.backend.user.infrastructure.messaging.kafka
+spring.kafka.consumer.properties.spring.json.value.default.type=com.paypilot.backend.user.infrastructure.messaging.kafka.UserCreatedEvent
+```
+
+## Maven Module Decision
+
+Keep this as a single Maven module for now. The package structure gives the project clean boundaries without adding multi-module build complexity.
+
+Consider multi-module Maven later only when features become large, separate teams own different modules, or shared libraries need to be reused by other deployable applications.

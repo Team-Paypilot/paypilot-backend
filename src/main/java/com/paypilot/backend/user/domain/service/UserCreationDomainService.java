@@ -1,18 +1,10 @@
 package com.paypilot.backend.user.domain.service;
 
-import com.paypilot.backend.user.domain.User;
-import com.paypilot.backend.user.port.UserWritePort;
-import org.springframework.stereotype.Service;
+import com.paypilot.backend.user.domain.model.User;
+import java.util.List;
 
-@Service
 public class UserCreationDomainService {
-    private final UserWritePort userWritePort;
-
-    public UserCreationDomainService(UserWritePort userWritePort) {
-        this.userWritePort = userWritePort;
-    }
-
-    public User save(User user) {
-        return userWritePort.save(user);
+    public User create(String name, String email, String phone, List<String> roles) {
+        return User.create(name, email, phone, roles);
     }
 }

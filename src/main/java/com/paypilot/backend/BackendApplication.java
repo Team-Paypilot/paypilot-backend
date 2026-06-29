@@ -1,10 +1,10 @@
 package com.paypilot.backend;
 
-import com.paypilot.backend.auth.persistence.AuthAccountEntity;
-import com.paypilot.backend.auth.persistence.AuthAccountJpaRepo;
-import com.paypilot.backend.user.readmodel.UserMongoRepo;
-import com.paypilot.backend.user.persistence.UserEntity;
-import com.paypilot.backend.user.persistence.UserJpaRepo;
+import com.paypilot.backend.auth.infrastructure.persistence.jpa.AuthAccountEntity;
+import com.paypilot.backend.auth.infrastructure.persistence.jpa.AuthAccountJpaRepo;
+import com.paypilot.backend.user.infrastructure.persistence.mongo.UserMongoRepo;
+import com.paypilot.backend.user.infrastructure.persistence.jpa.UserEntity;
+import com.paypilot.backend.user.infrastructure.persistence.jpa.UserJpaRepo;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
